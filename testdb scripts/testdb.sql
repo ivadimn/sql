@@ -297,3 +297,122 @@ SELECT MIN(income_date) FROM
 -- ответ
 -- Будет вычислена самая ранняя дата, когда владелец
 -- счета сможет погасить задолженность в размере 3.500
+-- подробно изучить оператор OVER
+
+
+-- Вопрос 8 
+WITH t
+    AS (SELECT LEVEL n
+    FROM DUAL
+    CONNECT BY LEVEL <= :s)
+SELECT t1.n ||' по 1 рублю, ' ||
+       t2.n ||' по 2 рубля, ' ||
+       t3.n ||' по 5 рублей'
+FROM 1 * t1.n + 2 * t2.n + 5 * t3.n = :S
+ORDER BY t1.n DESC, t2.n DESC, t3.n DESC;
+
+-- Что позволяе узнать данный запрос?
+
+-- Ответ
+-- Все варианты как разбить сумму в S рублей 
+-- монетками по 1, 2 и 5 рублей
+-- подробно изучить оператор WITH
+
+-- Вопрос 9
+WITH t
+    AS (SELECT LEVEL n, LEVEL * LEVEL n2
+    FROM DUAL
+    CONNECT BY LEVEL <= :S)
+SELECT t1.n
+FROM t t1
+WHERE NOT EXISTS 
+    (SELECT 1
+        FROM t t2
+        WHERE t1.n >= t2.n2
+        AND t2.n != 1
+        AND MOD(t1.n, t2.n) = 0);
+
+
+-- ответ
+-- Вывести все простые числа, меньшие чем S
+-- изутить WITH
+ 
+-- Вопрос 10
+CREATE TABLE t31 (
+	val char(1),
+	cnt integer
+);
+INSERT INTO t31(val, cnt) VALUES('A', 1), ('B', 3);
+
+SELECT q.val, q.cnt
+FROM (SELECT DISTINCT row_number() rn,
+					t.val,
+					t.cnt,
+					LEVEL 1
+				FROM t31 t
+				CONNECT BY LEVEL <= t.cnt) q
+ORDER BY q.rn;
+-- в Postgresql это не работает
+
+--ответ
+--Продублировать значение VAL в количестве CNT штук подряд
+
+-- Вопрос 11
+-- В таблице T1 одно поле C1 CHAR(1), четыре записи C1 = ‘A’ 
+-- (два раза) и C1=’B’ (два раза). 
+-- Какое значение выведет запрос 
+-- SELECT LISTAGG(DISTINCT C1) WITHIN GROUP (ORDER BY C1 DESC) FROM T1
+-- 
+CREATE TABLE t33 (
+	c1 CHAR(1)
+);
+INSERT INTO t33(c1) VALUES('A'), ('B'), ('B'), ('A'); 
+
+-- ответ BA
+-- В Postgresql это не работает
+
+
+-- Вопрос 12
+-- таблице T1 одно поле C1 CHAR(1), C2 NUMBER, 
+-- две записи C1 = ‘A’ и C1=’B’. 
+-- Вывести сумму по полю C2 для значений из C1 = ‘B’
+
+CREATE TABLE t34 (
+	c1 char(1),
+	c2 integer
+);
+
+INSERT INTO t34(c1, c2) VALUES('A', 2), ('B', 3);
+
+-- Ответ
+--  Все варианты (MAX и MIN работают с типом CHAR)
+
+-- Вопрос 13
+-- Дать права на отбор и обновление данных
+-- таблицы T1 пользователю USER1
+-- Ответ 
+GRANT SELECT, UPDATE ON T1 TO USER1
+
+-- Вопрос 14
+-- У роли ROLE1 не указано прав на таблицу T1. 
+-- У пользователя USER1, входящего в роль ROLE1, 
+-- есть все индивидуальные права на таблицу T1. 
+-- Как запретить этому пользователю удалять данные из таблицы T1
+-- Ответ
+REVOKE DELETE ON T1 FROM USER1
+REVOKE DELETE ON T1 FROM ROLE1, USER1
+
+-- Вопрос 15
+-- В запросе Q1 используется вычисление сложного подзапроса Q2, 
+-- возвращающего число, и анализируется значение этого подзапроса, 
+-- которое сравнивается с нулем, и берется большее, 
+-- так что Q2 используется фактически дважды. 
+-- Как упростить запрос и одновременно ускорить его?
+SELECT CASE WHEN (SELECT ...) /* Q2 */ < 0 THEN 0 
+ELSE (SELECT ...) /* Q2 */ FROM...
+
+--Ответы
+SELECT GREATEST((SELECT …), 0) FROM …
+Переписать весь запрос в виде CTE, если возможно
+WITH Q2 AS (SELECT …)
+SELECT CASE WHEN Q2… FROM …
